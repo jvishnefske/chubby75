@@ -3,6 +3,7 @@
 import binascii
 import csv
 import argparse
+import os
 
 blacklist = [
     'PROGRAMN',
@@ -14,6 +15,20 @@ PACKAGES = {
         'CABGA256': 9
 }
 
+
+def resolve_safe_path(user_path, base_dir):
+    base_real = os.path.realpath(base_dir)
+    resolved = os.path.realpath(os.path.join(base_real, user_path))
+    base_prefix = base_real if base_real.endswith(os.sep) else base_real + os.sep
+    if (
+        os.path.commonpath([base_real, resolved]) != base_real
+        or not resolved.startswith(base_prefix)
+        or resolved == base_real
+    ):
+        raise ValueError("Path %r escapes base directory %s" % (user_path, base_real))
+    return resolved
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("pinout", help="The pinout file")
 parser.add_argument("lpf", help="The output LPF file")
@@ -23,9 +38,15 @@ parser.add_argument("--package", help="The target package",
 
 args = parser.parse_args()
 
-cr = csv.reader(open(args.pinout, 'r'))
+base_dir = os.getcwd()
+pinout_path = resolve_safe_path(args.pinout, base_dir)
+lpf_path = resolve_safe_path(args.lpf, base_dir)
+rom_path = resolve_safe_path(args.rom, base_dir)
 
-with open(args.lpf, 'w') as lpf, open(args.rom, 'wb') as rom:
+with open(pinout_path, 'r') as pinout_file, \
+        open(lpf_path, 'w') as lpf, \
+        open(rom_path, 'wb') as rom:
+    cr = csv.reader(pinout_file)
     i = 0
     for l in cr:
         if not l[0].isdigit():
