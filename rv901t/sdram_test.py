@@ -2,7 +2,7 @@
 
 from migen import *
 
-from litex.soc.integration.soc_sdram import *
+from litex.soc.integration.soc_core import *
 from litex.soc.integration.builder import *
 from litex.soc.cores.clock import S6PLL
 
@@ -52,28 +52,26 @@ class M12L64322A(SDRAMModule):
 
 # SDRAMTest ----------------------------------------------------------------------------------------
 
-class SDRAMTest(SoCSDRAM):
+class SDRAMTest(SoCCore):
     def __init__(self, platform):
         sys_clk_freq = int(75e6)
 
-        # SoCSDRAM ---------------------------------------------------------------------------------
-        SoCSDRAM.__init__(self, platform, cpu_type = "vexriscv", cpu_variant = "minimal", clk_freq = sys_clk_freq, integrated_rom_size = 0x8000)
+        # SoCCore ----------------------------------------------------------------------------------
+        SoCCore.__init__(self, platform, sys_clk_freq, cpu_type = "vexriscv", cpu_variant = "minimal", integrated_rom_size = 0x8000)
 
         # CRG --------------------------------------------------------------------------------------
         self.submodules.crg = _CRG(platform, sys_clk_freq)
 
         # SDRAM ------------------------------------------------------------------------------------
         # phy
-        self.submodules.sdrphy = GENSDRPHY(platform.request("sdram"))
-        # module
-        sdram_module = M12L64322A(sys_clk_freq, "1:1")
-        # controller
-        self.register_sdram(self.sdrphy, sdram_module.geom_settings, sdram_module.timing_settings)
+        self.submodules.sdrphy = GENSDRPHY(platform.request("sdram"), sys_clk_freq)
+        # module + controller
+        self.add_sdram("sdram",
+            phy    = self.sdrphy,
+            module = M12L64322A(sys_clk_freq, "1:1"))
         # bist
         self.submodules.sdram_generator = LiteDRAMBISTGenerator(self.sdram.crossbar.get_port())
         self.submodules.sdram_checker   = LiteDRAMBISTChecker(self.sdram.crossbar.get_port())
-        self.add_csr("sdram_generator")
-        self.add_csr("sdram_checker")
 
         # Led --------------------------------------------------------------------------------------
         counter = Signal(32)
