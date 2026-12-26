@@ -69,7 +69,14 @@ Python tooling
 
 The Migen/LiteX gateware scripts (`rv901t/rgmii_test.py`, `rv901t/sdram_test.py` and
 `5a-75b/rgmii_test.py`) need Migen, LiteX, LiteEth, LiteDRAM and LiteX-Boards. Their versions are
-pinned in `pyproject.toml`; install them into a virtual environment with:
+pinned in `pyproject.toml`, and `uv.lock` records the exact resolved set with hashes. Install them
+into a virtual environment with [uv](https://docs.astral.sh/uv/):
+
+```
+uv sync --locked
+```
+
+or with pip:
 
 ```
 python3 -m venv .venv
