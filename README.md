@@ -64,6 +64,22 @@ It's hard to distinguish between the 2 boards or even specify with one to buy, s
 made to document reverse engineering details in this project.
 
 
+Python tooling
+--------------
+
+The Migen/LiteX gateware scripts (`rv901t/rgmii_test.py`, `rv901t/sdram_test.py` and
+`5a-75b/rgmii_test.py`) need Migen, LiteX, LiteEth, LiteDRAM and LiteX-Boards. Their versions are
+pinned in `pyproject.toml`; install them into a virtual environment with:
+
+```
+python3 -m venv .venv
+.venv/bin/pip install .
+```
+
+Building a bitstream also needs the vendor or open source FPGA toolchain for the board
+(Xilinx ISE for the RV901T; Yosys, nextpnr-ecp5 and Project Trellis for the 5A-75B) and, for
+`sdram_test.py`, a RISC-V GCC toolchain for the BIOS.
+
 License
 -------
 

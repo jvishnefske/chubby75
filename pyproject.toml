@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chubby75"
+version = "0.1.0"
+description = "Gateware examples for the RV901T and ColorLight 5A-75B LED receiver cards"
+readme = "README.md"
+requires-python = ">=3.9"
+# The Migen/LiteX libraries the rv901t and 5a-75b scripts import. These were
+# git submodules under third_party/ (2018-2020 commits); the pinned LiteX
+# commit can no longer be fetched because one of its own submodules pointed at
+# the retired git.llvm.org, so the scripts now target these released versions.
+dependencies = [
+    "migen==0.10.0",
+    "litex==2023.12",
+    "liteeth==2023.12",
+    "litedram==2023.12",
+    "litex-boards==2023.12",
+    "pythondata-cpu-vexriscv==1.0.1.post407",
+    "pythondata-software-picolibc==1.7.9.post181",
+    "pythondata-software-compiler_rt==0.0.post6206",
+]
+
+[project.urls]
+Homepage = "https://github.com/jvishnefske/chubby75"
+
+[tool.setuptools]
+# Nothing to package: the board scripts are run in place. Installing this
+# project only installs the pinned dependencies above.
+packages = []
