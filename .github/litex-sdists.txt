@@ -1,0 +1,9 @@
+# LiteX packages published only as sdists, as pinned in uv.lock. CI downloads and
+# hash-checks them and imports them from the unpacked source (a .pth file); their
+# setup scripts never run. tests/test_lock.py keeps this list equal to uv.lock.
+# url sha256
+https://files.pythonhosted.org/packages/77/d3/7f1ef5814b9f88c813570f4e2ff47d4c8a8e2d32b163a3c38d8c6e9bf7e2/litedram-2023.12.tar.gz c61ec475c010d09b4f9f5e36d12cdca088873a07ecb5ba8a5643b0ad2eac077e
+https://files.pythonhosted.org/packages/cf/71/a1e839e2f9a36feaa968ac4deb98f71d22315d4772bcf99147adbba2a4db/liteeth-2023.12.tar.gz b84981f28b2d927b15094615c65f1561391dc7ba82efd070c56f08676c01d155
+https://files.pythonhosted.org/packages/89/4a/c38c23734477d571e5c5ae762133cadf365fe8575f516a70d92a6d754097/liteiclink-2025.4.tar.gz 4e4315339b32340555a646818df361e01a6addc45887e95b6796bea75cc662d4
+https://files.pythonhosted.org/packages/4b/4c/e44af592ea8085f894a80f79f46761e9dc44ab0d79ef3f06ecbd83b4d240/litex-2023.12.tar.gz 4710694f5271990d2fde0c6d7b6989ec1ad72ccbab4161adeb5d6be51d6e36d4
+https://files.pythonhosted.org/packages/eb/89/4af3aeeb252e3d400612607dd619e5df8ea1aa17c7c24a240ea6c7088340/litex-boards-2023.12.tar.gz 1d3d9cfbf8c68ecb76bf5dbaf13edde78b305bdcd05f8da8d4f35b3b54382d66

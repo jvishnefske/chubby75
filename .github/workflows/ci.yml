@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+    # ready_for_review re-runs the checks, including the SonarCloud scan, when a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # Wheels only, exactly the versions and hashes in uv.lock (exported, minus the five
+      # LiteX packages below), so no package's build or setup script runs.
+      - name: Install locked dependencies
+        run: python -m pip install --only-binary ':all:' --require-hashes -r .github/requirements-ci.txt
+      # litex, litex-boards, litedram, liteeth and liteiclink are published only as sdists.
+      # Their pinned archives are downloaded, checked against the uv.lock hashes, unpacked
+      # and put on the import path with a .pth file; their setup scripts are never run.
+      - name: Add the LiteX sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/litex-src"
+          site="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+          grep -v '^#' .github/litex-sdists.txt | while read -r url sha; do
+            archive="$RUNNER_TEMP/litex-src/${url##*/}"
+            curl --proto '=https' --tlsv1.2 -sSfL -o "$archive" "$url"
+            echo "$sha  $archive" | sha256sum -c -
+            tar -xzf "$archive" --no-same-owner -C "$RUNNER_TEMP/litex-src"
+            echo "${archive%.tar.gz}" >> "$site/litex-sdists.pth"
+          done
+      # The designs are elaborated and their Verilog and constraints written; no FPGA
+      # toolchain runs (tests/conftest.py builds with run=False).
+      - name: Run tests with coverage
+        run: python -m pytest -v tests --cov=. --cov-report=xml --cov-report=term
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  sonar:
+    # CI analysis, so SonarCloud gets the coverage report (automatic analysis can't
+    # import one). Needs the SONAR_TOKEN secret and automatic analysis turned off.
+    name: sonarcloud
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for blame and new-code detection
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-report
+      - name: Check for the SonarCloud token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::SONAR_TOKEN secret is not set; SonarCloud can't receive this analysis."
+            exit 1
+          fi
+      - name: SonarCloud scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
