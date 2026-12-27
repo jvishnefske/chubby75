@@ -30,3 +30,7 @@ Homepage = "https://github.com/jvishnefske/chubby75"
 # Nothing to package: the board scripts are run in place. Installing this
 # project only installs the pinned dependencies above.
 packages = []
+
+[dependency-groups]
+# `uv sync --frozen` installs these with the board libraries for the tests in tests/.
+dev = ["pytest", "pytest-cov"]
