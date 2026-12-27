@@ -22,15 +22,28 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Install uv
-        run: python -m pip install --only-binary ':all:' --require-hashes -r .github/requirements-uv.txt
-      # Exactly the versions and hashes in uv.lock (the board libraries and the test group).
+      # Wheels only, exactly the versions and hashes in uv.lock (exported, minus the five
+      # LiteX packages below), so no package's build or setup script runs.
       - name: Install locked dependencies
-        run: uv sync --frozen --python python3.12
+        run: python -m pip install --only-binary ':all:' --require-hashes -r .github/requirements-ci.txt
+      # litex, litex-boards, litedram, liteeth and liteiclink are published only as sdists.
+      # Their pinned archives are downloaded, checked against the uv.lock hashes, unpacked
+      # and put on the import path with a .pth file; their setup scripts are never run.
+      - name: Add the LiteX sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/litex-src"
+          site="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+          grep -v '^#' .github/litex-sdists.txt | while read -r url sha; do
+            archive="$RUNNER_TEMP/litex-src/${url##*/}"
+            curl --proto '=https' --tlsv1.2 -sSfL -o "$archive" "$url"
+            echo "$sha  $archive" | sha256sum -c -
+            tar -xzf "$archive" --no-same-owner -C "$RUNNER_TEMP/litex-src"
+            echo "${archive%.tar.gz}" >> "$site/litex-sdists.pth"
+          done
       # The designs are elaborated and their Verilog and constraints written; no FPGA
       # toolchain runs (tests/conftest.py builds with run=False).
       - name: Run tests with coverage
-        run: uv run --frozen pytest -v tests --cov=. --cov-report=xml --cov-report=term
+        run: python -m pytest -v tests --cov=. --cov-report=xml --cov-report=term
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
