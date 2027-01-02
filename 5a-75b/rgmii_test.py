@@ -8,7 +8,6 @@ from litex.soc.cores.clock import *
 
 from liteeth.phy.ecp5rgmii import LiteEthPHYRGMII
 from liteeth.core import LiteEthUDPIPCore
-from liteeth.frontend.etherbone import LiteEthEtherbone
 
 from litex_boards.platforms import colorlight_5a_75b
 
