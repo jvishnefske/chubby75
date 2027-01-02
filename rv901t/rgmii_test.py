@@ -8,7 +8,6 @@ from litex.soc.cores.clock import S6PLL
 
 from liteeth.phy.s6rgmii import LiteEthPHYRGMII
 from liteeth.core import LiteEthUDPIPCore
-from liteeth.frontend.etherbone import LiteEthEtherbone
 
 import platform
 
